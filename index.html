@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Brainrank — Reflex & Brain Test (play in browser)</title>
+<meta name="description" content="Test your reaction time, number sequence, memory and aim in 30 seconds. See where you stand. Free, no sign-up, plays in your browser.">
+<meta property="og:title" content="Brainrank — How fast are your reflexes?">
+<meta property="og:description" content="4 brain tests in 30 seconds. Play in your browser, no sign-up.">
+<meta name="theme-color" content="#0E1116">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0E1116; --card:#171C20; --card2:#1F262D; --line:#2A323B;
+    --green:#6EE78A; --green2:#19C67F; --gold:#F7C948; --red:#C43840;
+    --text:#F0F2F5; --dim:#96A0AA; --dim2:#5C6672;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:'Orbitron',system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+  #app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+    padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .screen{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;align-items:center;padding:16px;position:relative}
+  .brand{letter-spacing:.42em;font-size:13px;color:var(--dim);margin:14px 0 6px;font-weight:700}
+  .brand span{letter-spacing:0}
+  h1,h2,h3{margin:0;font-weight:900}
+  .score{font-size:84px;line-height:1;background:linear-gradient(180deg,#9BFFD8,#19C67F);
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(110,231,138,.35))}
+  .scoreGold{background:linear-gradient(180deg,#FFE9A8,#FF9F1C);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 0 18px rgba(247,201,72,.35))}
+  .sub{color:var(--dim);font-size:13px;letter-spacing:.2em;margin-top:8px}
+  .sub b{color:var(--green);font-weight:900}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:22px}
+  .tile{background:var(--card);border-radius:22px;padding:22px 12px 18px;display:flex;flex-direction:column;align-items:center;gap:10px;
+    cursor:pointer;border:1px solid transparent;transition:transform .08s}
+  .tile:active{transform:scale(.97);border-color:var(--line)}
+  .tile .ic{width:54px;height:54px;display:flex;align-items:center;justify-content:center;margin-bottom:4px}
+  .tile .nm{font-size:12px;letter-spacing:.28em;color:var(--dim)}
+  .tile .bv{font-size:20px;font-weight:900}
+  .tile .bv.none{color:var(--dim2);font-size:14px;letter-spacing:.2em}
+  .foot{margin-top:auto;width:100%;display:flex;flex-direction:column;gap:10px;padding-bottom:8px}
+  .btn{width:100%;border:0;border-radius:16px;padding:18px 14px;font-family:inherit;font-weight:900;font-size:15px;letter-spacing:.25em;
+    cursor:pointer;color:var(--bg);background:var(--green);text-align:center;text-decoration:none;display:block}
+  .btn.ghost{background:var(--card);color:var(--text)}
+  .btn.gold{background:var(--gold)}
+  .btn:active{filter:brightness(.92)}
+  .row{display:flex;gap:10px;width:100%}
+  .tiny{font-size:10px;color:var(--dim2);letter-spacing:.08em;line-height:1.6;text-align:center;font-family:system-ui,sans-serif}
+  .tiny a{color:var(--dim)}
+  /* play area */
+  .arena{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+  .arena.wait{background:var(--red)} .arena.go{background:var(--green)} .arena.go *{color:var(--bg)}
+  .big{font-size:64px;font-weight:900;letter-spacing:.1em}
+  .mid{font-size:22px;letter-spacing:.2em;color:var(--dim);margin-top:14px}
+  .topbar{position:absolute;z-index:5;top:14px;left:0;right:0;display:flex;justify-content:space-between;padding:0 18px;font-size:12px;letter-spacing:.25em;color:var(--dim)}
+  .topbar .x{cursor:pointer;color:var(--dim)}
+  .grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:100%;max-width:440px;aspect-ratio:1}
+  .cell{background:var(--card);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;cursor:pointer}
+  .cell.done{background:var(--green);color:var(--bg)}
+  .cell.bad{background:var(--red)}
+  .digits{font-size:54px;letter-spacing:.18em;font-weight:900;min-height:70px}
+  .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;max-width:360px;margin-top:18px}
+  .key{background:var(--card);border-radius:14px;padding:18px 0;font-size:26px;font-weight:900;cursor:pointer}
+  .key.alt{background:var(--card2);font-size:14px;letter-spacing:.2em}
+  .key:active{background:var(--line)}
+  .lives{color:var(--gold);letter-spacing:.3em;font-size:18px;margin-top:10px}
+  .bar{height:8px;width:100%;max-width:360px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;background:var(--gold);width:100%}
+  .target{position:absolute;width:64px;height:64px;border-radius:50%;background:var(--green);display:flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 0 24px rgba(110,231,138,.35)}
+  .target:after{content:"";width:40%;height:40%;border-radius:50%;background:var(--bg)}
+  .card{background:var(--card);border-radius:22px;padding:22px;width:100%;text-align:center;margin-top:14px}
+  .pbar{height:14px;background:var(--line);border-radius:7px;overflow:hidden;margin-top:14px}
+  .pbar i{display:block;height:100%;background:var(--green);width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
+  .newbest{color:var(--gold);letter-spacing:.3em;font-size:13px;margin-top:10px;font-weight:900}
+  .fade{animation:f .35s ease-out}
+  @keyframes f{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--card2);padding:10px 16px;border-radius:12px;font-size:12px;letter-spacing:.1em;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+/* ───────────── 설정 ───────────── */
+const STORE = 'https://play.google.com/store/apps/details?id=com.kangpro.brainrank&referrer=utm_source%3Dbrainrank_web%26utm_medium%3Dweb%26utm_campaign%3Dplay_cta';
+const PAGE  = location.origin + location.pathname;
+
+/* ───────────── 백분위 표 (앱 BR_Percentile.cs 와 동일, 2026-09-14 개정) ───────────── */
+const TABLE = {
+  reflex:   [[200,.5],[230,2],[250,6],[265,12],[280,20],[295,30],[305,37],[320,46],[340,57],[370,70],[410,82],[470,92],[560,97],[700,99.5]],
+  sequence: [[8,.5],[9.5,2],[11,8],[12,18],[13,28],[15,45],[17,57],[20,70],[25,83],[33,93],[45,98],[60,99.5]],
+  memory:   [[3,99],[5,92],[6,84],[7,72],[8,60],[9,48],[10,40],[11,32],[12,22],[13,14],[14,8],[15,4],[17,1],[20,.2]],
+  aim:      [[9.5,1],[11,5],[12,12],[13,22],[14,30],[15,37],[16.5,48],[18,58],[21,72],[25,85],[32,95],[45,99.5]],
+};
+function topPercent(id, raw){
+  const t=TABLE[id], n=t.length;
+  if(raw<=t[0][0]) return t[0][1];
+  if(raw>=t[n-1][0]) return t[n-1][1];
+  for(let i=0;i<n-1;i++){const [a,pa]=t[i],[b,pb]=t[i+1]; if(raw>=a&&raw<=b){const k=(b-a)<1e-4?0:(raw-a)/(b-a); return pa+(pb-pa)*k;}}
+  return 50;
+}
+const score = (id,raw)=>Math.max(0,Math.min(1000,Math.round((100-topPercent(id,raw))*10)));
+
+const GAMES = {
+  reflex:   {name:'REFLEX',   unit:'ms',     lower:true,  fmt:v=>Math.round(v)+'',   icon:'<svg width="48" height="48"><circle cx="24" cy="24" r="20" fill="#6EE78A"/></svg>'},
+  sequence: {name:'SEQUENCE', unit:'s',      lower:true,  fmt:v=>v.toFixed(1),       icon:'<svg width="48" height="48"><rect x="4" y="4" width="18" height="18" rx="4" fill="#6EE78A"/><rect x="26" y="4" width="18" height="18" rx="4" fill="#6EE78A"/><rect x="4" y="26" width="18" height="18" rx="4" fill="#6EE78A"/><rect x="26" y="26" width="18" height="18" rx="4" fill="#6EE78A"/></svg>'},
+  memory:   {name:'MEMORY',   unit:'digits', lower:false, fmt:v=>Math.round(v)+'',   icon:'<svg width="48" height="48"><rect x="6" y="8" width="36" height="8" rx="4" fill="#6EE78A"/><rect x="6" y="20" width="26" height="8" rx="4" fill="#6EE78A"/><rect x="6" y="32" width="16" height="8" rx="4" fill="#6EE78A"/></svg>'},
+  aim:      {name:'AIM',      unit:'s',      lower:true,  fmt:v=>v.toFixed(1),       icon:'<svg width="48" height="48"><circle cx="24" cy="24" r="20" fill="none" stroke="#6EE78A" stroke-width="6"/><circle cx="24" cy="24" r="7" fill="#6EE78A"/></svg>'},
+};
+const ORDER=['reflex','sequence','memory','aim'];
+
+/* ───────────── 저장 ───────────── */
+const S = {
+  get(k,d){try{const v=localStorage.getItem('br_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},
+  set(k,v){try{localStorage.setItem('br_'+k,JSON.stringify(v))}catch(e){}}
+};
+const best=id=>S.get('best_'+id,null);
+function saveBest(id,v){const b=best(id); const better=b==null||(GAMES[id].lower?v<b:v>b); if(better)S.set('best_'+id,v); return better;}
+function brainScore(){let s=0,c=0;for(const id of ORDER){const b=best(id);if(b==null)continue;s+=score(id,b);c++;}return c?Math.round(s/c):0;}
+
+/* ───────────── 유틸 ───────────── */
+const app=document.getElementById('app');
+const $=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild;};
+function show(el){app.innerHTML='';el.classList.add('fade');app.appendChild(el);}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1600);}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+let AC=null; function beep(f=880,d=.08,v=.25){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.start();o.stop(AC.currentTime+d);}catch(e){}}
+function vib(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}}
+
+/* ───────────── 홈 ───────────── */
+function home(){
+  const bs=brainScore();
+  const el=$(`<div class="screen">
+    <div class="brand">B R A I N R A N K <span>· WEB</span></div>
+    ${bs?`<div class="score">${bs}</div><div class="sub">WORLD <b>TOP ${Math.max(1,Math.round(100-bs/10))}%</b></div>`
+         :`<div class="score" style="font-size:40px;margin-top:10px">4 TESTS</div><div class="sub">30 SECONDS · SEE WHERE YOU STAND</div>`}
+    <div class="tiles">${ORDER.map(id=>{const b=best(id);return `<div class="tile" data-g="${id}"><div class="ic">${GAMES[id].icon}</div><div class="nm">${GAMES[id].name}</div>
+      <div class="bv ${b==null?'none':''}">${b==null?'TAP TO PLAY':GAMES[id].fmt(b)+' '+GAMES[id].unit}</div></div>`}).join('')}</div>
+    <div class="foot">
+      <a class="btn gold" href="${STORE}" target="_blank" rel="noopener">GET THE FREE APP</a>
+      <div class="tiny">Percentiles are estimates from early users and will be updated as more people play.<br>
+      The free Android app adds a daily pick, your history and offline play. <a href="https://kangpro1357-sketch.github.io/brainrank-privacy/">Privacy</a></div>
+    </div></div>`);
+  el.querySelectorAll('.tile').forEach(t=>t.onclick=()=>start(t.dataset.g));
+  show(el);
+}
+
+/* ───────────── 결과 ───────────── */
+function result(id, raw){
+  const g=GAMES[id], top=topPercent(id,raw), isBest=saveBest(id,raw), valueStr=g.fmt(raw)+' '+g.unit;
+  const topInt=Math.max(1,Math.round(top));
+  const el=$(`<div class="screen">
+    <div class="brand">${g.name}</div>
+    <div class="score scoreGold" style="margin-top:30px">${g.fmt(raw)}</div>
+    <div class="sub">${g.unit.toUpperCase()}</div>
+    ${isBest?'<div class="newbest">NEW BEST</div>':''}
+    <div class="card"><h2 style="font-size:40px;color:var(--green)">TOP ${topInt}%</h2><div class="sub" style="margin-top:6px">WORLDWIDE · ESTIMATE</div>
+      <div class="pbar"><i id="pb"></i></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="retry">RETRY</button><button class="btn ghost" id="home">HOME</button></div>
+    <div class="foot">
+      <button class="btn ghost" id="share">SHARE RESULT</button>
+      <a class="btn gold" href="${STORE}" target="_blank" rel="noopener">GET THE FREE APP</a>
+      <div class="tiny">Android · daily pick · your history · offline</div>
+    </div></div>`);
+  show(el);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{el.querySelector('#pb').style.width=(100-top)+'%';}));
+  el.querySelector('#retry').onclick=()=>start(id);
+  el.querySelector('#home').onclick=home;
+  el.querySelector('#share').onclick=async()=>{
+    const text=`🧠 I'm in the top ${topInt}% worldwide — ${g.name} ${valueStr}\nThink you can beat me?\n${PAGE}`;
+    try{ if(navigator.share){await navigator.share({text}); return;} }catch(e){}
+    try{await navigator.clipboard.writeText(text);toast('COPIED');}catch(e){toast('COPY FAILED');}
+  };
+}
+
+function start(id){ ({reflex,sequence,memory,aim})[id](); }
+const topbar=(label,extra='')=>`<div class="topbar"><span class="x" data-x>✕ QUIT</span><span>${label}</span><span>${extra}</span></div>`;
+function bindQuit(el){const x=el.querySelector('[data-x]');if(x)x.onclick=home;}
+
+/* ───────────── REFLEX : 5회 평균, 대기 1.4~4.2s ───────────── */
+function reflex(){
+  const TRIALS=5, times=[]; let st='ready', goAt=0, timer=null;
+  const el=$(`<div class="screen"><div class="arena" id="ar">${topbar('REFLEX','<span id="cnt">0 / 5</span>')}<div class="big" id="t1">TAP TO START</div><div class="mid" id="t2">tap when it turns green</div></div></div>`);
+  show(el); bindQuit(el);
+  const ar=el.querySelector('#ar'), t1=el.querySelector('#t1'), t2=el.querySelector('#t2'), cnt=el.querySelector('#cnt');
+  function wait(){ st='waiting'; ar.className='arena wait'; t1.textContent='WAIT'; t2.textContent='…';
+    timer=setTimeout(()=>{ ar.className='arena go'; t1.textContent='TAP!'; t2.textContent='';
+      // 화면에 실제로 그려진 뒤 시간 찍기 (앱과 동일한 보정)
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{goAt=performance.now(); st='go';})); }, rnd(1400,4200)); }
+  ar.addEventListener('pointerdown',e=>{
+    if(e.target.closest('[data-x]')) return;
+    if(st==='ready'){ wait(); return; }
+    if(st==='waiting'){ clearTimeout(timer); st='early'; ar.className='arena'; t1.textContent='TOO EARLY'; t2.textContent='tap to retry'; vib(60); return; }
+    if(st==='early'){ wait(); return; }
+    if(st==='go'){ const ms=performance.now()-goAt; times.push(ms); beep(1320,.1); vib(20); st='between';
+      ar.className='arena'; t1.textContent=Math.round(ms)+' MS'; cnt.textContent=times.length+' / '+TRIALS;
+      if(times.length>=TRIALS){ t2.textContent=''; setTimeout(()=>result('reflex',times.reduce((a,b)=>a+b)/TRIALS),700); }
+      else { t2.textContent='tap to continue'; } return; }
+    if(st==='between'){ wait(); }
+  });
+}
+
+/* ───────────── SEQUENCE : 1~25, 오답 +1.0s ───────────── */
+function sequence(){
+  const N=25; const nums=[...Array(N).keys()].map(i=>i+1); for(let i=N-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[nums[i],nums[j]]=[nums[j],nums[i]];}
+  let next=1, t0=0, penalty=0, running=false, raf=0;
+  const el=$(`<div class="screen">${topbar('SEQUENCE','<span id="tm">0.0</span>')}<div class="arena" style="padding-top:60px"><div class="mid" style="margin:0 0 16px" id="hint">FIND 1 → 25 IN ORDER</div>
+    <div class="grid" id="gr">${nums.map(n=>`<div class="cell" data-n="${n}">${n}</div>`).join('')}</div></div></div>`);
+  show(el); bindQuit(el);
+  const tm=el.querySelector('#tm'), hint=el.querySelector('#hint');
+  function tick(){ tm.textContent=((performance.now()-t0)/1000+penalty).toFixed(1); raf=requestAnimationFrame(tick); }
+  el.querySelectorAll('.cell').forEach(c=>c.addEventListener('pointerdown',()=>{
+    const n=+c.dataset.n;
+    if(!running){ if(n!==1) return; running=true; t0=performance.now(); hint.textContent='GO'; tick(); }
+    if(n===next){ c.classList.add('done'); beep(700+next*20,.05,.15); next++;
+      if(next>N){ cancelAnimationFrame(raf); const sec=(performance.now()-t0)/1000+penalty; setTimeout(()=>result('sequence',sec),300); } }
+    else if(!c.classList.contains('done')){ penalty+=1.0; c.classList.add('bad'); vib(50); hint.textContent='+1.0 s'; setTimeout(()=>c.classList.remove('bad'),250); }
+  }));
+}
+
+/* ───────────── MEMORY : 3자리 시작, 목숨 3, 보기 0.7+0.25n s, 입력 2+0.8n s ───────────── */
+function memory(){
+  let digits=3, lives=3, bestN=0, answer='', typed='', phase='show', deadline=0, raf=0, tmo=0;
+  const el=$(`<div class="screen">${topbar('MEMORY','<span id="dg">3 DIGITS</span>')}<div class="arena">
+    <div class="digits" id="dd"></div><div class="lives" id="lv">● ● ●</div><div class="bar"><i id="bi"></i></div>
+    <div class="pad" id="pad">${[1,2,3,4,5,6,7,8,9].map(k=>`<div class="key" data-k="${k}">${k}</div>`).join('')}<div class="key alt" data-k="del">DEL</div><div class="key" data-k="0">0</div><div class="key alt" data-k="ok">OK</div></div></div></div>`);
+  show(el); bindQuit(el);
+  const dd=el.querySelector('#dd'), lv=el.querySelector('#lv'), bi=el.querySelector('#bi'), dg=el.querySelector('#dg'), pad=el.querySelector('#pad');
+  const showT=n=>700+250*n, limit=n=>2000+800*n;
+  function round(){ phase='show'; typed=''; answer=String(1+Math.floor(Math.random()*9)); for(let i=1;i<digits;i++)answer+=Math.floor(Math.random()*10);
+    dg.textContent=digits+' DIGITS'; dd.textContent=answer; dd.style.color='var(--text)'; pad.style.visibility='hidden'; bi.style.width='100%';
+    tmo=setTimeout(()=>{ phase='input'; dd.textContent='_'; dd.style.color='var(--green)'; pad.style.visibility='visible'; deadline=performance.now()+limit(digits); tick(); }, showT(digits)); }
+  function tick(){ const left=deadline-performance.now(); bi.style.width=Math.max(0,left/limit(digits)*100)+'%'; if(left<=0){ judge(false); return; } raf=requestAnimationFrame(tick); }
+  function judge(ok){ cancelAnimationFrame(raf); phase='judge'; pad.style.visibility='hidden';
+    if(ok){ bestN=digits; dd.textContent='✓'; dd.style.color='var(--green)'; beep(1047,.15); }
+    else { lives--; dd.textContent=answer; dd.style.color='var(--red)'; vib(80); lv.textContent=[0,1,2].map(i=>i<lives?'●':'○').join(' '); }
+    setTimeout(()=>{ if(!ok&&lives<=0){ result('memory',Math.max(bestN,0)); return; } if(ok)digits++; round(); }, 800); }
+  pad.addEventListener('pointerdown',e=>{ const k=e.target.closest('.key'); if(!k||phase!=='input')return; const v=k.dataset.k;
+    if(v==='del'){ typed=typed.slice(0,-1); } else if(v==='ok'){ judge(typed===answer); return; } else { typed+=v; }
+    dd.textContent=typed||'_'; if(typed.length===answer.length&&v!=='del'){ judge(typed===answer); } });
+  round();
+}
+
+/* ───────────── AIM : 표적 30개, 가장자리 13% 여백 ───────────── */
+function aim(){
+  const T=30; let hit=0, t0=0, raf=0;
+  const el=$(`<div class="screen">${topbar('AIM','<span id="lf">30 LEFT</span>')}<div class="arena" id="ar"><div class="mid" id="hint">TAP THE TARGET</div></div></div>`);
+  show(el); bindQuit(el);
+  const ar=el.querySelector('#ar'), lf=el.querySelector('#lf'), hint=el.querySelector('#hint');
+  const tg=document.createElement('div'); tg.className='target'; ar.appendChild(tg);
+  function place(){ const r=ar.getBoundingClientRect(), s=Math.max(56,Math.min(90,r.width*0.16)); tg.style.width=tg.style.height=s+'px';
+    const m=0.13, x=r.width*(m+Math.random()*(1-2*m))-s/2, y=r.height*(m+Math.random()*(1-2*m))-s/2; tg.style.left=x+'px'; tg.style.top=Math.max(60,y)+'px'; }
+  tg.addEventListener('pointerdown',e=>{ e.stopPropagation(); if(hit===0){ t0=performance.now(); hint.textContent=''; }
+    hit++; beep(900,.04,.12); lf.textContent=(T-hit)+' LEFT';
+    if(hit>=T){ tg.remove(); const sec=(performance.now()-t0)/1000; setTimeout(()=>result('aim',sec),250); return; } place(); });
+  place();
+}
+
+home();
+</script>
+</body>
+</html>
